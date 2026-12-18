@@ -1,156 +1,157 @@
-import { useMemo, useState } from "react";
-import { useQuery, keepPreviousData } from "@tanstack/react-query";
+import { useState } from "react";
+
+import { useQuery } from "@tanstack/react-query";
+
 import { Link } from "react-router-dom";
-import { toast } from "react-toastify";
 
-import { getStudents } from "../../services/studentService";
+import {
+    Search,
+    Plus,
+    Eye,
+    Pencil,
+} from "lucide-react";
 
-function Students() {
+import studentService from "../../services/studentService";
+
+function StudentList() {
 
     const [page, setPage] = useState(1);
+
     const [search, setSearch] = useState("");
 
     const {
         data,
-        isLoading,
+        isPending,
         isError,
         error,
         isFetching,
-        refetch
     } = useQuery({
         queryKey: ["students", page],
-        queryFn: () => getStudents(page),
-        placeholderData: keepPreviousData
+
+        queryFn: () => studentService.getStudents(page),
+
+        placeholderData: (previousData) => previousData,
     });
 
-    const students = data?.data ?? [];
-    const meta = data?.meta;
-
-    const filteredStudents = useMemo(() => {
-
-        const searchValue = search.trim().toLowerCase();
-
-        if (!searchValue) {
-            return students;
-        }
-
-        return students.filter((student) =>
-            [
-                student.name,
-                student.email,
-                student.phone
-            ]
-                .filter(Boolean)
-                .some((value) =>
-                    String(value).toLowerCase().includes(searchValue)
-                )
-        );
-
-    }, [students, search]);
-
-    const handleRetry = async () => {
-
-        try {
-            await refetch();
-        } catch {
-            toast.error("Unable to retrieve students.");
-        }
-    };
-
-    if (isLoading) {
+    if (isPending) {
         return (
             <div className="text-center py-5">
-                <div className="spinner-border text-primary"></div>
-                <p className="mt-2">Loading students...</p>
+                <div className="spinner-border text-primary" />
+                <p className="mt-2 text-muted">
+                    Loading students...
+                </p>
             </div>
         );
     }
 
     if (isError) {
         return (
-            <div className="container py-4">
-                <h4>Student Records</h4>
+            <div className="text-center py-5">
+                <h5>Unable to load students</h5>
 
-                <p className="text-danger">
-                    Unable to load student records.
+                <p className="text-muted">
+                    {error.response?.data?.message ||
+                        "Please check the API connection and try again."}
                 </p>
-
-                <button
-                    className="btn btn-primary"
-                    onClick={handleRetry}
-                >
-                    Try Again
-                </button>
             </div>
         );
     }
 
-    return (
-        <div className="container-fluid py-4">
+    const students = data.data || [];
 
-            <div className="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+    const pagination = data.meta;
+
+    const filteredStudents = students.filter((student) => {
+
+        const searchValue = search.toLowerCase();
+
+        return (
+            student.name?.toLowerCase().includes(searchValue) ||
+            student.email?.toLowerCase().includes(searchValue) ||
+            student.phone?.toLowerCase().includes(searchValue)
+        );
+
+    });
+
+    return (
+        <div className="container-fluid">
+
+            {/* Page Heading */}
+
+            <div className="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
 
                 <div>
-                    <h3 className="mb-1">Student Management</h3>
+                    <h3 className="fw-bold mb-1">
+                        Student Management
+                    </h3>
+
                     <p className="text-muted mb-0">
-                        View and manage registered students.
+                        Manage student records and information.
                     </p>
                 </div>
 
                 <Link
-                    to="/dashboard/students/create"
-                    className="btn btn-primary"
+                    to="/students/create"
+                    className="btn btn-primary d-flex align-items-center gap-2"
                 >
-                    + Register Student
+                    <Plus size={18} />
+                    Add Student
                 </Link>
 
             </div>
+
+            {/* Student Table */}
 
             <div className="card border-0 shadow-sm">
 
                 <div className="card-body">
 
-                    <div className="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-3">
+                    {/* Search */}
 
-                        <div>
-                            <h5 className="mb-1">Student Records</h5>
+                    <div className="row mb-4">
 
-                            <small className="text-muted">
-                                Total Students: {meta?.total ?? students.length}
-                            </small>
-                        </div>
+                        <div className="col-md-5">
 
-                        <div style={{ maxWidth: "300px", width: "100%" }}>
-                            <input
-                                type="text"
-                                className="form-control"
-                                placeholder="Search this page..."
-                                value={search}
-                                onChange={(e) => setSearch(e.target.value)}
-                            />
+                            <div className="input-group">
+
+                                <span className="input-group-text bg-white">
+                                    <Search size={18} />
+                                </span>
+
+                                <input
+                                    type="text"
+                                    className="form-control"
+                                    placeholder="Search current page..."
+                                    value={search}
+                                    onChange={(e) =>
+                                        setSearch(e.target.value)
+                                    }
+                                />
+
+                            </div>
+
                         </div>
 
                     </div>
 
-                    {isFetching && (
-                        <small className="text-muted">
-                            Updating records...
-                        </small>
-                    )}
+                    {/* Data Table */}
 
                     <div className="table-responsive">
 
                         <table className="table table-hover align-middle">
 
                             <thead className="table-light">
+
                                 <tr>
                                     <th>ID</th>
-                                    <th>Student Name</th>
+                                    <th>Student</th>
                                     <th>Email</th>
                                     <th>Phone</th>
                                     <th>Course</th>
-                                    <th>Action</th>
+                                    <th>Marks</th>
+                                    <th>Actions</th>
                                 </tr>
+
                             </thead>
 
                             <tbody>
@@ -163,29 +164,42 @@ function Students() {
 
                                             <td>{student.id}</td>
 
-                                            <td>
+                                            <td className="fw-semibold">
                                                 {student.name}
                                             </td>
 
-                                            <td>
-                                                {student.email}
-                                            </td>
+                                            <td>{student.email}</td>
+
+                                            <td>{student.phone}</td>
 
                                             <td>
-                                                {student.phone || "N/A"}
+                                                {student.course?.name || "—"}
                                             </td>
 
-                                            <td>
-                                                {student.course?.name || "N/A"}
-                                            </td>
+                                            <td>{student.marks}</td>
 
                                             <td>
-                                                <Link
-                                                    to={`/dashboard/students/${student.id}`}
-                                                    className="btn btn-sm btn-outline-primary"
-                                                >
-                                                    View
-                                                </Link>
+
+                                                <div className="d-flex gap-2">
+
+                                                    <Link
+                                                        to={`/students/${student.id}`}
+                                                        className="btn btn-sm btn-outline-primary"
+                                                        title="View Student"
+                                                    >
+                                                        <Eye size={16} />
+                                                    </Link>
+
+                                                    <Link
+                                                        to={`/students/${student.id}/edit`}
+                                                        className="btn btn-sm btn-outline-secondary"
+                                                        title="Edit Student"
+                                                    >
+                                                        <Pencil size={16} />
+                                                    </Link>
+
+                                                </div>
+
                                             </td>
 
                                         </tr>
@@ -196,7 +210,7 @@ function Students() {
 
                                     <tr>
                                         <td
-                                            colSpan="6"
+                                            colSpan="7"
                                             className="text-center py-4 text-muted"
                                         >
                                             No students found.
@@ -211,30 +225,39 @@ function Students() {
 
                     </div>
 
-                    <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3">
+                    {/* Pagination */}
+
+                    <div className="d-flex justify-content-between align-items-center flex-wrap gap-3 mt-3">
 
                         <small className="text-muted">
-                            Page {meta?.current_page ?? page} of {meta?.last_page ?? 1}
+                            Showing page {pagination.current_page} of{" "}
+                            {pagination.last_page}
+                            {" "}({pagination.total} students)
                         </small>
 
-                        <div className="btn-group">
+                        <div className="d-flex gap-2">
 
                             <button
-                                className="btn btn-outline-secondary"
+                                type="button"
+                                className="btn btn-outline-secondary btn-sm"
                                 disabled={page <= 1 || isFetching}
-                                onClick={() => setPage((current) => current - 1)}
+                                onClick={() =>
+                                    setPage((previous) => previous - 1)
+                                }
                             >
                                 Previous
                             </button>
 
                             <button
-                                className="btn btn-outline-secondary"
+                                type="button"
+                                className="btn btn-outline-secondary btn-sm"
                                 disabled={
-                                    !meta ||
-                                    page >= meta.last_page ||
+                                    page >= pagination.last_page ||
                                     isFetching
                                 }
-                                onClick={() => setPage((current) => current + 1)}
+                                onClick={() =>
+                                    setPage((previous) => previous + 1)
+                                }
                             >
                                 Next
                             </button>
@@ -251,4 +274,4 @@ function Students() {
     );
 }
 
-export default Students;
+export default StudentList;
