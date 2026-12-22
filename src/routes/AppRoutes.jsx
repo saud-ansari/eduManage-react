@@ -20,6 +20,9 @@ import ProtectedRoute from "./ProtectedRoute";
 
 import GuestRoute from "./GuestRoute";
 import Students from "../pages/students/Students";
+import StudentForm from "../pages/students/StudentForm";
+import StudentDetails from "../pages/students/StudentDetails";
+import StudentEdit from "../pages/students/StudentEdit";
 
 function AppRoutes() {
   return (
@@ -42,10 +45,13 @@ function AppRoutes() {
         <Route element={<DashboardLayout />}>
           <Route path="/dashboard" element={<Dashboard />} />
 
+          <Route path="/students" element={<Students />} />
+          <Route path="/students/create" element={<StudentForm />} />
           <Route
-            path="/students"
-            element={<Students />}
+            path="/students/:id/edit"
+            element={<StudentEdit />}
           />
+          <Route path="/students/:id" element={<StudentDetails />} />
 
           <Route
             path="/courses"

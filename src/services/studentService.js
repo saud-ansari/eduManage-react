@@ -22,7 +22,21 @@ const studentService = {
 
   // Create student
   createStudent: async (studentData) => {
-    const response = await api.post("/students", studentData);
+    const response = await api.post("/students", studentData, {
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+    });
+
+    return response.data.data;
+  },
+
+  updateStudent: async (id, studentData) => {
+    const response = await api.post(`/students/${id}`, studentData, {
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+    });
 
     return response.data.data;
   },
